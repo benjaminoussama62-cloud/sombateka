@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Build iOS release (Mac) — sans signature IPA automatique
 set -euo pipefail
-API_URL="${1:-https://api.sombateka.cd}"
+API_URL="${1:-https://sombatekaonline.com}"
 SENTRY_DSN="${2:-}"
-TERMS_URL="${3:-https://sombateka.cd/terms}"
-PRIVACY_URL="${4:-https://sombateka.cd/privacy}"
-DELETE_ACCOUNT_URL="${5:-https://sombateka.cd/account-deletion}"
-SUPPORT_EMAIL="${6:-support@sombateka.cd}"
+TERMS_URL="${3:-https://sombatekaonline.com/terms}"
+PRIVACY_URL="${4:-https://sombatekaonline.com/privacy}"
+DELETE_ACCOUNT_URL="${5:-https://sombatekaonline.com/account-deletion}"
+SUPPORT_EMAIL="${6:-support@sombatekaonline.com}"
 
 cd "$(dirname "$0")/.."
 

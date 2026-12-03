@@ -2,8 +2,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$ApiUrl,
     [string]$SentryDsn = "",
-    [string]$TermsUrl = "https://sombateka.cd/terms",
-    [string]$PrivacyUrl = "https://sombateka.cd/privacy"
+    [string]$TermsUrl = "https://sombatekaonline.com/terms",
+    [string]$PrivacyUrl = "https://sombatekaonline.com/privacy"
 )
 
 $ErrorActionPreference = "Stop"

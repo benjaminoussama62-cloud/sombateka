@@ -81,4 +81,4 @@ Write-Host "OK: key.properties créé" -ForegroundColor Green
 Write-Host "OK: identifiants sauvegardés → $credsPath" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "Prochaine étape:" -ForegroundColor Cyan
-Write-Host "  .\scripts\build-android-release.ps1 -ApiUrl `"https://api.sombateka.cd`""
+Write-Host "  .\scripts\build-android-release.ps1 -ApiUrl `"https://sombatekaonline.com`""

@@ -2,10 +2,10 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$ApiUrl,
     [string]$SentryDsn = "",
-    [string]$TermsUrl = "https://sombateka.cd/terms",
-    [string]$PrivacyUrl = "https://sombateka.cd/privacy",
-    [string]$AccountDeletionUrl = "https://sombateka.cd/account-deletion",
-    [string]$SupportEmail = "support@sombateka.cd"
+    [string]$TermsUrl = "https://sombatekaonline.com/terms",
+    [string]$PrivacyUrl = "https://sombatekaonline.com/privacy",
+    [string]$AccountDeletionUrl = "https://sombatekaonline.com/account-deletion",
+    [string]$SupportEmail = "support@sombatekaonline.com"
 )
 
 $ErrorActionPreference = "Stop"

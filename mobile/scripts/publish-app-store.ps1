@@ -1,6 +1,6 @@
 # Préparation soumission App Store — SombaTeka (Windows)
 param(
-    [string]$ApiUrl = "https://api.sombateka.cd",
+    [string]$ApiUrl = "https://sombatekaonline.com",
     [string]$SentryDsn = ""
 )
 

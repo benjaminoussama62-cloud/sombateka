@@ -1,7 +1,7 @@
 # Build APK pour tests beta (distribution WhatsApp, lien direct, etc.)
 # Pas besoin du Play Store pour cette etape.
 param(
-    [string]$ApiUrl = "https://api.sombateka.cd",
+    [string]$ApiUrl = "https://sombatekaonline.com",
     [string]$SentryDsn = ""
 )
 
