@@ -66,6 +66,7 @@ def _issue_tokens(db: Session, user: User) -> TokenResponse:
             expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_days),
         )
     )
+    db.commit()
     role = str(user.role.value) if isinstance(user.role, UserRole) else str(user.role)
     return TokenResponse(
         access_token=create_access_token(user_id=user.id, role=role),
