@@ -10,13 +10,16 @@ import '../utils/pwa_install/pwa_install.dart';
 const kPlayStoreUrl =
     'https://play.google.com/store/apps/details?id=com.sombateka.st';
 
+/// URL publique de la fiche App Store (iOS).
+const kAppStoreUrl = 'https://apps.apple.com/app/id6835835108';
+
 /// Annonce « Télécharger l'app » — web mobile uniquement.
 ///
 /// Rendu : modale centrée (style desktop), affichée une fois par période
 /// de 7 jours. Aucun élément n'est injecté en haut de la page.
 ///
 /// Android → badge officiel Google Play → fiche Play Store.
-/// iOS     → badge officiel App Store → note « Bientôt » dans la modale.
+/// iOS     → badge officiel App Store → fiche App Store.
 class StoreAppBanner extends StatefulWidget {
   const StoreAppBanner({super.key});
 
@@ -87,6 +90,15 @@ class _StoreModal extends StatelessWidget {
     } catch (_) {}
   }
 
+  Future<void> _openAppStore() async {
+    try {
+      await launchUrl(
+        Uri.parse(kAppStoreUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -145,13 +157,9 @@ class _StoreModal extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            isAndroid
-                                ? 'Achetez et vendez plus vite : notifications '
-                                      'instantanées, messagerie fluide et '
-                                      'expérience native.'
-                                : 'L’application iPhone arrive très '
-                                      'prochainement sur l’App Store. '
-                                      'Restez connectés.',
+                            'Achetez et vendez plus vite : notifications '
+                            'instantanées, messagerie fluide et '
+                            'expérience native.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: PremiumTheme.navy.withValues(alpha: 0.62),
@@ -233,21 +241,18 @@ class _StoreModal extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Opacity(
-                opacity: 0.45,
-                child: SvgPicture.asset(
-                  'assets/stores/app-store-badge-fr.svg',
-                  height: 34,
-                  placeholderBuilder: (_) =>
-                      _fallbackBadge('Télécharger dans l’App Store'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _soonTag(),
-            ],
+          InkWell(
+            onTap: () {
+              _openAppStore();
+              onDismiss();
+            },
+            borderRadius: BorderRadius.circular(10),
+            child: SvgPicture.asset(
+              'assets/stores/app-store-badge-fr.svg',
+              height: 40,
+              placeholderBuilder: (_) =>
+                  _fallbackBadge('Télécharger dans l’App Store'),
+            ),
           ),
         ],
       );
@@ -255,35 +260,35 @@ class _StoreModal extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SvgPicture.asset(
-          'assets/stores/app-store-badge-fr.svg',
-          height: 52,
-          placeholderBuilder: (_) =>
-              _fallbackBadge('Télécharger dans l’App Store'),
+        InkWell(
+          onTap: () {
+            _openAppStore();
+            onDismiss();
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: SvgPicture.asset(
+            'assets/stores/app-store-badge-fr.svg',
+            height: 52,
+            placeholderBuilder: (_) =>
+                _fallbackBadge('Télécharger dans l’App Store'),
+          ),
         ),
         const SizedBox(height: 10),
-        _soonTag(),
-      ],
-    );
-  }
-
-  Widget _soonTag() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: PremiumTheme.gold.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: PremiumTheme.gold.withValues(alpha: 0.5)),
-      ),
-      child: const Text(
-        'BIENTÔT',
-        style: TextStyle(
-          color: PremiumTheme.gold,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.2,
+        InkWell(
+          onTap: () {
+            _openPlayStore();
+            onDismiss();
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: Image.asset(
+            'assets/stores/google-play-badge-fr.png',
+            height: 40,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) =>
+                _fallbackBadge('Disponible sur Google Play'),
+          ),
         ),
-      ),
+      ],
     );
   }
 
