@@ -17,11 +17,11 @@ SombaTeka est la marketplace premium de la République Démocratique du Congo. A
 • Mode hors-ligne : consultez vos annonces même sans connexion
 
 **Vendeurs officiels certifiés**
-• Paiement Mobile Money sécurisé (MTN, Orange)
-• Protection acheteur avec séquestre
-• Remise en main propre avec code QR
+• Profils de vendeurs professionnels vérifiés
+• Messagerie pour convenir des modalités de remise et de paiement
+• Les paiements intégrés et le séquestre ne sont pas disponibles dans cette version
 
-SombaTeka est conçu pour la réalité congolaise : connexion instable, data chère, téléphones modestes. Application légère, rapide et fiable.
+SombaTeka est conçue pour la réalité congolaise : connexion instable, data chère, téléphones modestes. L’application permet de parcourir et publier des annonces, rechercher des produits, contacter les vendeurs, signaler un contenu et gérer son compte.
 
 Support : support@sombateka.cd
 Site : https://sombateka.cd
@@ -48,7 +48,7 @@ Shopping
 Lifestyle
 
 ## Classification
-17+ (contenu généré par les utilisateurs, achats intégrés)
+À déterminer selon le questionnaire App Store Connect (contenu généré par les utilisateurs).
 
 ## What's New (v1.0.0)
 Première version publique de SombaTeka — marketplace premium pour la RDC.

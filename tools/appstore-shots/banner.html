@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100vw; height:100vh; }
+  body { overflow:hidden; position:relative;
+         font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;
+         background: linear-gradient(115deg, #060D24 0%, #0B1538 42%, #12255C 70%, #1B3A7E 100%); }
+  .glow { position:absolute; border-radius:50%; filter:blur(11vmin); }
+  .g1 { width:41vw; height:97vh; background:#2563EB; top:-36vh; right:-8vw; opacity:.28; }
+  .g2 { width:31vw; height:73vh; background:#FBBF24; bottom:-42vh; left:-13vw; opacity:.10; }
+  .g3 { width:23vw; height:55vh; background:#10B981; top:-30vh; left:30vw; opacity:.08; }
+  .pattern { position:absolute; inset:0; opacity:.045;
+    background-image: radial-gradient(circle, #fff 0.12vmin, transparent 0.12vmin);
+    background-size: 3.4vmin 3.4vmin; }
+  .vignette { position:absolute; inset:0;
+    background: radial-gradient(ellipse at 30% 50%, transparent 55%, rgba(0,0,0,.35) 100%); }
+
+  .left { position:absolute; left:7vw; top:50%; transform:translateY(-52%); width:55vw; }
+  .left .bar { width:0.55vw; height:17vw; background:#FBBF24; border-radius:0.4vw;
+               position:absolute; left:0; top:3.4vw; box-shadow:0 0 3.7vmin rgba(251,191,36,.5); }
+  .left .inner { margin-left:3.2vw; }
+  .wordmark { font-size:9vw; font-weight:800; color:#FFFFFF; letter-spacing:0.3vw;
+              line-height:.95; text-shadow:0 0.5vw 2.4vw rgba(0,0,0,.5); white-space:nowrap; }
+  .tagline { font-size:3.4vw; color:rgba(255,255,255,.78); margin-top:2.2vw; font-weight:400;
+             letter-spacing:0.08vw; }
+  .tagline .dot { color:#FBBF24; font-weight:700; margin:0 0.7vw; }
+  .strap { font-size:1.15vw; color:rgba(255,255,255,.45); margin-top:1.6vw; letter-spacing:0.18vw;
+           text-transform:uppercase; }
+
+  .phone { position:absolute; right:6.5vw; top:50%; transform:translateY(-50%);
+           width:15.5vw; height:33.6vw;
+           background:#000; border-radius:3.6vw; padding:0.75vw;
+           box-shadow: 0 3.2vw 7vw rgba(0,0,0,.7), 0 0 0 0.16vw #22304a,
+                       0 0 5.5vw rgba(37,99,235,.45); }
+  .screen { width:100%; height:100%; border-radius:2.9vw; overflow:hidden; position:relative;
+            background:#0B1538; }
+  .screen img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+  .notch { position:absolute; top:0.75vw; left:50%; transform:translateX(-50%);
+           width:32%; height:2.9vw; background:#000; border-radius:1.45vw; z-index:5; }
+  .homebar { position:absolute; bottom:1vw; left:50%; transform:translateX(-50%);
+             width:36%; height:0.35vw; background:rgba(255,255,255,.85); border-radius:0.18vw; z-index:6; }
+</style>
+</head>
+<body>
+  <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+  <div class="pattern"></div><div class="vignette"></div>
+  <div class="left"><div class="bar"></div><div class="inner">
+    <div class="wordmark" id="wm"></div>
+    <div class="tagline" id="tl"></div>
+    <div class="strap" id="st"></div>
+  </div></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen"><img id="shot" src=""></div>
+    <div class="homebar"></div>
+  </div>
+  <script>
+    const p = new URLSearchParams(location.search);
+    document.getElementById('wm').textContent = p.get('wm') || 'SOMBATEKA';
+    document.getElementById('tl').innerHTML = p.get('tl') || 'Acheter &middot; Vendre &middot; En confiance';
+    document.getElementById('st').textContent = p.get('st') || '';
+    document.getElementById('shot').src = p.get('f') || 'raw-ios/home.jpg';
+  </script>
+</body>
+</html>

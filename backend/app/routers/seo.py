@@ -230,17 +230,13 @@ def _shell(title: str, description: str, canonical: str, body: str, json_lds: li
   {body}
   <section class="apps-band" aria-label="Applications mobiles">
     <div>
-      <h2>Disponible sur Android — iOS bientôt</h2>
-      <p>L’app SombaTeka est publiée sur Google Play. La version iPhone arrive bientôt sur l’App Store. L’app web reste disponible sur sombatekaonline.com.</p>
+      <h2>SombaTeka sur le web et mobile</h2>
+      <p>L’app SombaTeka est publiée sur Google Play et l’app web reste disponible. La disponibilité de l’application iOS dépend de son approbation et de sa publication par Apple.</p>
     </div>
     <div class="store-badges">
       <a class="store-badge-link" href="https://play.google.com/store/apps/details?id=com.sombateka.st" target="_blank" rel="noopener" aria-label="Télécharger SombaTeka sur Google Play">
         <img src="{base}/assets/stores/google-play-badge-fr.png" alt="Disponible sur Google Play" />
       </a>
-      <div class="store-badge-soon" role="img" aria-label="Bientôt sur l’App Store">
-        <img src="{base}/assets/stores/app-store-badge-fr.svg" alt="Bientôt sur l’App Store" />
-        <span class="store-badge-tag">Bientôt</span>
-      </div>
     </div>
   </section>
   <footer class="footer">

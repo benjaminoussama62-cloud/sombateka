@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:1290px; height:2796px; overflow:hidden; position:relative;
+         font-family:'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+         background: linear-gradient(160deg, #0B1538 0%, #0F1D4E 45%, #152E6B 100%); }
+  .glow { position:absolute; border-radius:50%; filter:blur(140px); opacity:.35; }
+  .g1 { width:900px; height:900px; background:#2563EB; top:-300px; right:-250px; }
+  .g2 { width:700px; height:700px; background:#10B981; bottom:-200px; left:-280px; opacity:.18; }
+  .pattern { position:absolute; inset:0; opacity:.05;
+    background-image: radial-gradient(circle, #fff 1.5px, transparent 1.5px);
+    background-size: 44px 44px; }
+
+  .brand { position:absolute; top:150px; width:100%; text-align:center; }
+  .brand .word { font-size:52px; font-weight:800; letter-spacing:6px; color:#FBBF24;
+                 text-transform:uppercase; }
+  .brand .sub { font-size:24px; color:rgba(255,255,255,.55); letter-spacing:3px; margin-top:10px;
+                text-transform:uppercase; }
+
+  .headline { position:absolute; top:290px; width:100%; text-align:center; padding:0 90px; }
+  .headline h1 { font-size:88px; font-weight:800; color:#fff; line-height:1.18; }
+  .headline .accent { color:#FBBF24; }
+  .headline .accent2 { color:#34D399; }
+  .headline p { font-size:36px; color:rgba(255,255,255,.72); margin-top:34px; font-weight:400; }
+
+  .phone { position:absolute; left:50%; transform:translateX(-50%); top:1030px;
+           width:780px; height:1620px;
+           background:#000; border-radius:86px; padding:22px;
+           box-shadow: 0 60px 140px rgba(0,0,0,.6), 0 0 0 3px #1e293b, 0 0 90px rgba(37,99,235,.35); }
+  .screen { width:100%; height:100%; border-radius:66px; overflow:hidden; position:relative;
+            background:#0B1538; }
+  .screen img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+  .notch { position:absolute; top:22px; left:50%; transform:translateX(-50%);
+           width:250px; height:74px; background:#000; border-radius:40px; z-index:5; }
+  .homebar { position:absolute; bottom:34px; left:50%; transform:translateX(-50%);
+             width:280px; height:10px; background:rgba(255,255,255,.85); border-radius:6px; z-index:6; }
+
+  .foot { position:absolute; bottom:80px; width:100%; text-align:center;
+          font-size:30px; color:rgba(255,255,255,.5); letter-spacing:2px; }
+</style>
+</head>
+<body>
+  <div class="glow g1"></div><div class="glow g2"></div><div class="pattern"></div>
+  <div class="brand">
+    <div class="word">SombaTeka</div>
+    <div class="sub">Marketplace RDC</div>
+  </div>
+  <div class="headline"><h1 id="hl"></h1><p id="sub"></p></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen"><img id="shot" src=""></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="foot">sombatekaonline.com</div>
+  <script>
+    const p = new URLSearchParams(location.search);
+    document.getElementById('hl').innerHTML = p.get('h') || '';
+    document.getElementById('sub').textContent = p.get('s') || '';
+    document.getElementById('shot').src = p.get('f') || ('raw/' + (p.get('img') || 'home') + '.png');
+  </script>
+</body>
+</html>
