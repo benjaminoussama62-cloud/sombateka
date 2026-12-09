@@ -73,9 +73,14 @@ class FlexPayProvider(PaymentProvider):
             raise RuntimeError(
                 f"FlexPay a refusé l'initiation : {data.get('message', 'erreur inconnue')}"
             )
+        # transactionType=2 (carte) : FlexPay renvoie une URL de page hébergée
+        checkout_url = data.get("url") or data.get("payUrl") or data.get("redirectUrl")
         return PaymentInitResult(
             provider_reference=str(data.get("orderNumber") or external_id),
-            ussd_code="Confirmez le paiement avec votre code PIN Mobile Money",
+            checkout_url=checkout_url,
+            ussd_code=None
+            if checkout_url
+            else "Confirmez le paiement avec votre code PIN Mobile Money",
             raw=data,
         )
 

@@ -47,6 +47,7 @@ class PaymentFlowService {
     int quantity = 1,
     String paymentChannel = 'mobile_money',
     String? payerPhone,
+    String method = 'mobile_money',
   }) async {
     if (!AppConfig.paymentsEnabled) {
       throw Exception(
@@ -61,7 +62,7 @@ class PaymentFlowService {
       paymentChannel: paymentChannel,
     );
     final orderId = order['id'] as int;
-    final pay = await _orders.payOrder(orderId, provider, payerPhone: payerPhone);
+    final pay = await _orders.payOrder(orderId, provider, payerPhone: payerPhone, method: method);
     return PaymentCheckoutResult(
       orderId: orderId,
       status: pay['status']?.toString() ?? 'en_attente',

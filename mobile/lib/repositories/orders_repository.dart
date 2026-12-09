@@ -22,11 +22,17 @@ class OrdersRepository {
     return Map<String, dynamic>.from(r.data ?? {});
   }
 
-  Future<Map<String, dynamic>> payOrder(int orderId, String provider, {String? payerPhone}) async {
+  Future<Map<String, dynamic>> payOrder(
+    int orderId,
+    String provider, {
+    String? payerPhone,
+    String method = 'mobile_money',
+  }) async {
     final r = await _api.post<Map<String, dynamic>>(
       '/orders/$orderId/pay',
       data: {
         'provider': provider,
+        'method': method,
         if (payerPhone != null && payerPhone.isNotEmpty) 'payer_phone': payerPhone,
       },
     );

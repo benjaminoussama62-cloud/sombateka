@@ -346,15 +346,24 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
                 const Color(0xFFFF6600),
                 Icons.phone_android_rounded,
               ),
+              const SizedBox(height: 12),
+              _buildPaymentOption(
+                "Carte bancaire (Visa · Mastercard)",
+                PaymentMethod.card,
+                const Color(0xFF1A1F71),
+                Icons.credit_card_rounded,
+              ),
             ],
           ),
 
           const SizedBox(height: 24),
 
           // Numéro à débiter — reçoit le push USSD FlexPay
-          const Text(
-            "Numéro à débiter",
-            style: TextStyle(
+          Text(
+            _selectedPaymentMethod == PaymentMethod.card
+                ? "Numéro de téléphone (optionnel)"
+                : "Numéro à débiter",
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
@@ -380,9 +389,11 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Le push de confirmation sera envoyé sur ce numéro.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          Text(
+            _selectedPaymentMethod == PaymentMethod.card
+                ? 'Vous serez redirigé vers la page de paiement sécurisée FlexPay.'
+                : 'Le push de confirmation sera envoyé sur ce numéro.',
+            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
 
           const SizedBox(height: 24),
@@ -883,8 +894,9 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
     });
 
     try {
+      final isCard = _selectedPaymentMethod == PaymentMethod.card;
       final payerPhone = _phoneController.text.trim();
-      if (payerPhone.isEmpty) {
+      if (!isCard && payerPhone.isEmpty) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -904,6 +916,7 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
         quantity: _quantity,
         paymentChannel: _checkoutMode,
         payerPhone: payerPhone,
+        method: isCard ? 'card' : 'mobile_money',
       );
 
       if (!mounted) return;

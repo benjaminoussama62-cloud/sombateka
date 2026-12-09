@@ -42,6 +42,7 @@ class PaymentService:
         buyer: User,
         provider: PaymentProvider,
         payer_phone: str | None = None,
+        transaction_type: str | None = None,
     ) -> tuple[PaymentTransaction, PaymentInitResult]:
         external_id = f"ST-{order.id}-{uuid.uuid4().hex[:8]}"
         prov = self._providers[provider]
@@ -49,12 +50,22 @@ class PaymentService:
         listing = order.listing
         description = f"SombaTeka #{order.id} — {listing.title[:40]}"
 
-        result = await prov.initiate_collection(
-            amount_cdf=order.amount_cdf,
-            payer_phone=(payer_phone or buyer.phone_e164 or "").strip(),
-            external_id=external_id,
-            description=description,
-        )
+        phone = (payer_phone or buyer.phone_e164 or "").strip()
+        if isinstance(prov, FlexPayProvider):
+            result = await prov.initiate_collection(
+                amount_cdf=order.amount_cdf,
+                payer_phone=phone,
+                external_id=external_id,
+                description=description,
+                transaction_type=transaction_type or "1",
+            )
+        else:
+            result = await prov.initiate_collection(
+                amount_cdf=order.amount_cdf,
+                payer_phone=phone,
+                external_id=external_id,
+                description=description,
+            )
 
         tx = PaymentTransaction(
             order_id=order.id,

@@ -236,6 +236,7 @@ async def pay_order(
         buyer=current_user,
         provider=provider,
         payer_phone=payload.payer_phone,
+        transaction_type="2" if payload.method == "card" else "1",
     )
 
     if settings.payment_sandbox_mode:

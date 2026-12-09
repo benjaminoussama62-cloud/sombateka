@@ -331,6 +331,8 @@ class AdminOrderResolveRequest(BaseModel):
 class PayOrderRequest(BaseModel):
     provider: str = Field(..., pattern="^(mtn|orange|flexpay)$")
     payer_phone: str | None = Field(default=None, max_length=20)
+    # mobile_money (push USSD) | card (page hébergée Visa/Mastercard)
+    method: str = Field(default="mobile_money", pattern="^(mobile_money|card)$")
 
 
 class PaymentInitResponse(BaseModel):

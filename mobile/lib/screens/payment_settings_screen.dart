@@ -36,6 +36,12 @@ class PaymentSettingsScreen extends StatelessWidget {
             color: const Color(0xFFFF6600),
             details: 'Paiement sécurisé via FlexPay. Validez sur votre téléphone avec votre code PIN.',
           ),
+          _providerCard(
+            icon: Icons.credit_card_rounded,
+            title: 'Carte bancaire',
+            color: const Color(0xFF1A1F71),
+            details: 'Visa et Mastercard acceptées via FlexPay — page de paiement sécurisée.',
+          ),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
