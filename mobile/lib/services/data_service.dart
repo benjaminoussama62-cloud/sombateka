@@ -1851,7 +1851,6 @@ class DataService {
     required String method,
     required int quantity,
   }) async {
-    final provider = method.toLowerCase().contains('orange') ? 'orange' : 'mtn';
-    return payListing(listingId: int.parse(listingId), provider: provider);
+    return payListing(listingId: int.parse(listingId), provider: 'flexpay');
   }
 }

@@ -6,7 +6,6 @@ import '../widgets/premium_scaffold.dart';
 import '../utils/constants.dart';
 import '../services/data_service.dart';
 import '../services/payment_flow_service.dart';
-import 'chat_screen.dart';
 import '../utils/friendly_error.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -23,11 +22,10 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
   late Animation<double> _progressAnimation;
   final DataService _dataService = DataService();
   
-  String _selectedPaymentMethod = PaymentMethod.mtn;
-  String _checkoutMode = 'mobile_money'; // mobile_money | in_store
-  bool _inStoreReserved = false;
-  bool _isProcessing = false;
+  String _selectedPaymentMethod = PaymentMethod.mpesa;
+  final String _checkoutMode = 'mobile_money'; // paiement en ligne uniquement
   bool _paymentComplete = false;
+  bool _isProcessing = false;
   bool _awaitingPayment = false;
   int? _orderId;
   PaymentCheckoutResult? _checkout;
@@ -36,6 +34,7 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
   int _quantity = 1;
   bool _includeShipping = false;
   double _shippingCost = 5000;
+  final TextEditingController _phoneController = TextEditingController();
 
   @override
   void initState() {
@@ -47,11 +46,21 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
     _progressAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _progressController, curve: Curves.easeInOut),
     );
+    _prefillPayerPhone();
+  }
+
+  void _prefillPayerPhone() {
+    final user = _dataService.currentUser;
+    final phone = (user?['phone_e164'] ?? user?['phone'])?.toString() ?? '';
+    if (phone.isNotEmpty) {
+      _phoneController.text = phone.startsWith('+') ? phone : '+$phone';
+    }
   }
 
   @override
   void dispose() {
     _progressController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -72,11 +81,6 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
     return _subtotal * 0.05; // 5% commission
   }
 
-  bool get _canPayInStore {
-    final dm = widget.listing['delivery_method']?.toString() ?? '';
-    return dm == 'pickup_store';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,15 +95,13 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
           Expanded(
             child: _paymentComplete
                 ? _buildSuccessView()
-                : _inStoreReserved
-                    ? _buildInStoreSuccessView()
-                    : _awaitingPayment
-                        ? _buildAwaitingPaymentView()
-                        : _buildPaymentForm(),
+                : _awaitingPayment
+                    ? _buildAwaitingPaymentView()
+                    : _buildPaymentForm(),
           ),
         ],
       ),
-      bottomNavigationBar: (_paymentComplete || _awaitingPayment || _inStoreReserved) ? null : _buildBottomButton(),
+      bottomNavigationBar: (_paymentComplete || _awaitingPayment) ? null : _buildBottomButton(),
     );
   }
 
@@ -310,37 +312,6 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
           
           const SizedBox(height: 24),
 
-          if (_canPayInStore) ...[
-            const Text(
-              'Mode d\'achat',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _checkoutModeChip(
-                    label: 'Mobile Money',
-                    subtitle: 'Par défaut · séquestre',
-                    value: 'mobile_money',
-                    icon: Icons.phone_android_rounded,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _checkoutModeChip(
-                    label: 'Sur place',
-                    subtitle: 'Payer en boutique',
-                    value: 'in_store',
-                    icon: Icons.storefront_outlined,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-          ],
-
-          if (_checkoutMode == 'mobile_money') ...[
           // Payment method
           const Text(
             "Méthode de paiement",
@@ -351,14 +322,21 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
             ),
           ),
           const SizedBox(height: 12),
-          
-          // Mobile Money options
+
+          // Mobile Money options — agrégateur FlexPay (RDC)
           Column(
             children: [
               _buildPaymentOption(
-                "MTN Mobile Money",
-                PaymentMethod.mtn,
-                const Color(0xFFFFCB05),
+                "M-Pesa",
+                PaymentMethod.mpesa,
+                const Color(0xFF00A651),
+                Icons.phone_android_rounded,
+              ),
+              const SizedBox(height: 12),
+              _buildPaymentOption(
+                "Airtel Money",
+                PaymentMethod.airtel,
+                const Color(0xFFED1C24),
                 Icons.phone_android_rounded,
               ),
               const SizedBox(height: 12),
@@ -370,10 +348,45 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
               ),
             ],
           ),
-          
+
           const SizedBox(height: 24),
-          ],
-          
+
+          // Numéro à débiter — reçoit le push USSD FlexPay
+          const Text(
+            "Numéro à débiter",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(
+              hintText: '+243 …',
+              prefixIcon: const Icon(Icons.phone_iphone_rounded, color: AppColors.textSecondary),
+              filled: true,
+              fillColor: AppColors.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Le push de confirmation sera envoyé sur ce numéro.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+
+          const SizedBox(height: 24),
+
           // Price breakdown
           Container(
             padding: const EdgeInsets.all(16),
@@ -410,35 +423,6 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
           
           const SizedBox(height: 120),
         ],
-      ),
-    );
-  }
-
-  Widget _checkoutModeChip({
-    required String label,
-    required String subtitle,
-    required String value,
-    required IconData icon,
-  }) {
-    final sel = _checkoutMode == value;
-    return GestureDetector(
-      onTap: () => setState(() => _checkoutMode = value),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: sel ? AppColors.primary.withValues(alpha: 0.08) : AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: sel ? AppColors.primary : AppColors.border, width: sel ? 2 : 1),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: sel ? AppColors.primary : AppColors.textSecondary, size: 22),
-            const SizedBox(height: 6),
-            Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary, fontSize: 13)),
-            Text(subtitle, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
-          ],
-        ),
       ),
     );
   }
@@ -578,9 +562,7 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
                   ),
                 )
               : Text(
-                  _checkoutMode == 'in_store'
-                      ? 'Réserver et contacter le vendeur'
-                      : 'Payer ${_total.toInt()} FC',
+                  'Payer ${_total.toInt()} FC',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -589,67 +571,6 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
         ),
       ),
     ),
-    );
-  }
-
-  Widget _buildInStoreSuccessView() {
-    final sellerId = widget.listing['sellerId']?.toString() ?? widget.listing['seller_id']?.toString() ?? '';
-    final listingId = widget.listing['id']?.toString() ?? '';
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.storefront_rounded, size: 72, color: AppColors.secondary),
-          const SizedBox(height: 16),
-          const Text(
-            'Réservation confirmée',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Rendez-vous en boutique pour payer sur place. Vous pouvez maintenant écrire au vendeur.',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary.withValues(alpha: 0.9)),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 28),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: sellerId.isEmpty
-                  ? null
-                  : () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ChatScreen(
-                            peerId: sellerId,
-                            peerName: widget.listing['sellerName']?.toString() ?? 'Boutique',
-                            listingId: listingId,
-                            listingTitle: widget.listing['title']?.toString(),
-                            listingImageUrl: widget.listing['imageUrl']?.toString(),
-                            isOfficialPeer: true,
-                          ),
-                        ),
-                      );
-                    },
-              icon: const Icon(Icons.chat_rounded),
-              label: const Text('Contacter le vendeur'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
-            child: const Text('Retour à l\'accueil'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -958,12 +879,21 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
 
     setState(() {
       _isProcessing = true;
-      _pollStatusMessage = _checkoutMode == 'in_store'
-          ? 'Réservation en cours…'
-          : 'Connexion à Mobile Money…';
+      _pollStatusMessage = 'Connexion à Mobile Money…';
     });
 
     try {
+      final payerPhone = _phoneController.text.trim();
+      if (payerPhone.isEmpty) {
+        setState(() => _isProcessing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Entrez le numéro Mobile Money à débiter.'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+        return;
+      }
       final listingId = int.parse(widget.listing['id']?.toString() ?? '0');
       final provider = PaymentFlowService.providerFromMethod(_selectedPaymentMethod);
       final initial = await PaymentFlowService.instance.initiate(
@@ -973,17 +903,8 @@ class _PaymentScreenState extends State<PaymentScreen> with TickerProviderStateM
         variantColor: widget.listing['color']?.toString() ?? widget.listing['variant_color']?.toString(),
         quantity: _quantity,
         paymentChannel: _checkoutMode,
+        payerPhone: payerPhone,
       );
-
-      if (_checkoutMode == 'in_store') {
-        if (!mounted) return;
-        setState(() {
-          _isProcessing = false;
-          _inStoreReserved = true;
-          _orderId = initial.orderId;
-        });
-        return;
-      }
 
       if (!mounted) return;
       setState(() {

@@ -152,8 +152,8 @@ class ListingType {
 }
 
 class PaymentMethod {
-  static const String mtn = 'MTN';
+  static const String mpesa = 'MPESA';
+  static const String airtel = 'AIRTEL';
   static const String orange = 'ORANGE';
-  /// Moov — bientôt disponible (backend : mtn | orange uniquement).
-  static const String moov = 'MOOV';
+  static const String card = 'CARD';
 }

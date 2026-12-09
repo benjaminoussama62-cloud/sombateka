@@ -329,7 +329,8 @@ class AdminOrderResolveRequest(BaseModel):
 
 
 class PayOrderRequest(BaseModel):
-    provider: str = Field(..., pattern="^(mtn|orange)$")
+    provider: str = Field(..., pattern="^(mtn|orange|flexpay)$")
+    payer_phone: str | None = Field(default=None, max_length=20)
 
 
 class PaymentInitResponse(BaseModel):

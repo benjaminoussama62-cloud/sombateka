@@ -17,6 +17,7 @@ from app.models import (
     User,
 )
 from app.services.escrow import enter_sequestre
+from app.services.payments.flexpay import FlexPayProvider
 from app.services.payments.mtn import MtnMoneyProvider
 from app.services.payments.orange import OrangeMoneyProvider
 from app.services.payments.provider import PaymentInitResult
@@ -30,6 +31,7 @@ class PaymentService:
         self._providers = {
             PaymentProvider.mtn: MtnMoneyProvider(),
             PaymentProvider.orange: OrangeMoneyProvider(),
+            PaymentProvider.flexpay: FlexPayProvider(),
         }
 
     async def initiate_order_payment(
@@ -39,6 +41,7 @@ class PaymentService:
         order: Order,
         buyer: User,
         provider: PaymentProvider,
+        payer_phone: str | None = None,
     ) -> tuple[PaymentTransaction, PaymentInitResult]:
         external_id = f"ST-{order.id}-{uuid.uuid4().hex[:8]}"
         prov = self._providers[provider]
@@ -48,7 +51,7 @@ class PaymentService:
 
         result = await prov.initiate_collection(
             amount_cdf=order.amount_cdf,
-            payer_phone=buyer.phone_e164,
+            payer_phone=(payer_phone or buyer.phone_e164 or "").strip(),
             external_id=external_id,
             description=description,
         )

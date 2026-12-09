@@ -231,7 +231,11 @@ async def pay_order(
         raise HTTPException(status_code=400, detail="Invalid provider")
 
     tx, result = await payment_service.initiate_order_payment(
-        db, order=order, buyer=current_user, provider=provider
+        db,
+        order=order,
+        buyer=current_user,
+        provider=provider,
+        payer_phone=payload.payer_phone,
     )
 
     if settings.payment_sandbox_mode:

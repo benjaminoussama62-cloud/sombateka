@@ -68,6 +68,14 @@ class Settings(BaseSettings):
     orange_money_merchant_id: str = ""
     orange_money_callback_secret: str = ""
 
+    # FlexPay — agrégateur congolais (M-Pesa, Airtel, Orange, Africell, cartes)
+    flexpay_merchant_code: str = ""
+    flexpay_api_token: str = ""
+    flexpay_payment_url: str = "https://corporateapi.flexpay.cd/api/rest/v1"
+    flexpay_check_url: str = "https://apicheck.flexpaie.com/api/rest/v1"
+    flexpay_payout_url: str = "https://backend.flexpay.cd/api/rest/v1"
+    flexpay_callback_url: str = ""
+
     payment_sandbox_mode: bool = True
     # Paiement in-app (Mobile Money). False jusqu'à OOO + clés opérateurs.
     payments_enabled: bool = False

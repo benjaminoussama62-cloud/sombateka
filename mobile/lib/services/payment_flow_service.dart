@@ -33,11 +33,10 @@ class PaymentFlowService {
 
   OrdersRepository get _orders => AppServices.instance.orders;
 
-  /// Mappe la méthode UI vers le provider API (`mtn` | `orange`).
+  /// Mappe la méthode UI vers le provider API.
+  /// FlexPay (agrégateur RDC) couvre M-Pesa, Airtel, Orange, Africell.
   static String providerFromMethod(String method) {
-    final m = method.toLowerCase();
-    if (m.contains('orange')) return 'orange';
-    return 'mtn';
+    return 'flexpay';
   }
 
   Future<PaymentCheckoutResult> initiate({
@@ -47,6 +46,7 @@ class PaymentFlowService {
     String? variantColor,
     int quantity = 1,
     String paymentChannel = 'mobile_money',
+    String? payerPhone,
   }) async {
     if (!AppConfig.paymentsEnabled) {
       throw Exception(
@@ -60,15 +60,8 @@ class PaymentFlowService {
       quantity: quantity,
       paymentChannel: paymentChannel,
     );
-    if (paymentChannel == 'in_store') {
-      return PaymentCheckoutResult(
-        orderId: order['id'] as int,
-        status: 'en_attente',
-        providerReference: '',
-      );
-    }
     final orderId = order['id'] as int;
-    final pay = await _orders.payOrder(orderId, provider);
+    final pay = await _orders.payOrder(orderId, provider, payerPhone: payerPhone);
     return PaymentCheckoutResult(
       orderId: orderId,
       status: pay['status']?.toString() ?? 'en_attente',

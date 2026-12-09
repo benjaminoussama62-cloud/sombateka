@@ -72,6 +72,7 @@ class DisputeStatus(str, enum.Enum):
 class PaymentProvider(str, enum.Enum):
     mtn = "mtn"
     orange = "orange"
+    flexpay = "flexpay"
 
 
 class PaymentStatus(str, enum.Enum):

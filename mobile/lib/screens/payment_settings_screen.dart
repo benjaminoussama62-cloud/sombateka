@@ -20,15 +20,21 @@ class PaymentSettingsScreen extends StatelessWidget {
         children: [
           _providerCard(
             icon: Icons.phone_android_rounded,
-            title: 'MTN Mobile Money',
-            color: const Color(0xFFFFCB05),
-            details: 'Paiement sécurisé via API MTN. Composez le code USSD affiché après commande.',
+            title: 'M-Pesa',
+            color: const Color(0xFF00A651),
+            details: 'Paiement sécurisé via FlexPay. Validez sur votre téléphone avec votre code PIN.',
+          ),
+          _providerCard(
+            icon: Icons.phone_android_rounded,
+            title: 'Airtel Money',
+            color: const Color(0xFFED1C24),
+            details: 'Paiement sécurisé via FlexPay. Validez sur votre téléphone avec votre code PIN.',
           ),
           _providerCard(
             icon: Icons.account_balance_wallet_rounded,
             title: 'Orange Money',
             color: const Color(0xFFFF6600),
-            details: 'Paiement sécurisé via API Orange. Validation sur votre téléphone.',
+            details: 'Paiement sécurisé via FlexPay. Validez sur votre téléphone avec votre code PIN.',
           ),
           const SizedBox(height: 20),
           Container(
@@ -44,8 +50,8 @@ class PaymentSettingsScreen extends StatelessWidget {
                 SizedBox(height: 10),
                 Text(
                   '1. Achetez chez un vendeur officiel certifié\n'
-                  '2. Choisissez MTN ou Orange lors du paiement\n'
-                  '3. Validez sur votre téléphone (USSD ou lien)\n'
+                  '2. Choisissez M-Pesa, Airtel ou Orange lors du paiement\n'
+                  '3. Validez sur votre téléphone avec votre code PIN\n'
                   '4. Recevez un code de remise pour l\'échange\n'
                   '5. Confirmez la réception pour libérer le paiement',
                   style: TextStyle(color: AppColors.textSecondary, height: 1.5, fontSize: 14),

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import PaymentProvider
 from app.services.payments import payment_service
+from app.services.payments.flexpay import verify_flexpay_transaction
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
@@ -66,6 +67,32 @@ async def orange_webhook(
         external_id=external_id,
         provider_reference=data.get("txnid"),
         success=success,
+    )
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    return {"ok": True}
+
+
+@router.post("/flexpay")
+async def flexpay_webhook(request: Request, db: Session = Depends(get_db)):
+    """Callback FlexPay — vérifie le statut réel via l'API /check avant de créditer."""
+    data = await request.json()
+    order_number = str(data.get("orderNumber") or "")
+    reference = str(data.get("reference") or "")
+    if not order_number and not reference:
+        raise HTTPException(status_code=400, detail="Missing orderNumber/reference")
+
+    provider = payment_service.get_provider(PaymentProvider.flexpay)
+    verified = await verify_flexpay_transaction(provider, order_number or reference)
+    if verified is None:
+        # Indéterminé — FlexPay renverra un nouveau callback plus tard
+        return {"ok": False, "reason": "pending"}
+
+    tx = payment_service.complete_payment(
+        db,
+        external_id=reference or order_number,
+        provider_reference=order_number,
+        success=verified,
     )
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction not found")
