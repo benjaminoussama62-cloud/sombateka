@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 
 
@@ -27,6 +28,10 @@ from app.services.kyc_service import (
     load_application_documents,
 
 )
+
+
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -256,6 +261,12 @@ async def apply_official(
             f"Demandeur : user #{current_user.id} ({current_user.phone_e164})"
         ),
     )
+    try:
+        from app.services.transactional import send_kyc_received
+
+        send_kyc_received(current_user, business_name=app_row.business_name)
+    except Exception:
+        logger.exception("kyc received email failed")
 
     docs = load_application_documents(db, app_row.id)
 
@@ -331,6 +342,12 @@ def apply_official_json(
             f"Demandeur : user #{current_user.id} ({current_user.phone_e164})"
         ),
     )
+    try:
+        from app.services.transactional import send_kyc_received
+
+        send_kyc_received(current_user, business_name=app_row.business_name)
+    except Exception:
+        logger.exception("kyc received email failed")
 
     return application_to_public(app_row, documents=[])
 

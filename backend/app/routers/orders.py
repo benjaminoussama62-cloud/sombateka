@@ -303,6 +303,20 @@ def cancel_order(
         order_id=order.id,
         listing_id=order.listing_id,
     )
+    try:
+        from app.services.transactional import (
+            send_order_cancelled_buyer,
+            send_order_cancelled_seller,
+        )
+
+        listing = order.listing
+        if listing:
+            seller = db.get(User, listing.seller_id)
+            send_order_cancelled_buyer(order, listing, current_user)
+            if seller:
+                send_order_cancelled_seller(order, listing, seller)
+    except Exception:
+        logger.exception("order cancelled emails failed")
     return _order_public(order)
 
 
@@ -368,6 +382,19 @@ def open_dispute(
         subject=f"Litige commande #{order.id}",
         body=f"Raison : {payload.reason}\nCommande #{order.id} — annonce #{order.listing_id}",
     )
+    try:
+        from app.services.transactional import send_dispute_opened
+
+        seller = db.get(User, listing.seller_id) if listing else None
+        if listing:
+            send_dispute_opened(
+                current_user, order, listing, is_opener=True
+            )
+            other = seller if current_user.id == order.buyer_id else db.get(User, order.buyer_id)
+            if other:
+                send_dispute_opened(other, order, listing, is_opener=False)
+    except Exception:
+        logger.exception("dispute opened emails failed")
     return {"ok": True, "dispute_id": dispute.id}
 
 
@@ -388,6 +415,14 @@ def get_handover_code(
     if not order.handover_code:
         order.handover_code = secrets.token_hex(4).upper()
         db.commit()
+        try:
+            from app.services.transactional import send_handover_code
+
+            buyer = db.get(User, order.buyer_id)
+            if buyer:
+                send_handover_code(order, listing, buyer)
+        except Exception:
+            logger.exception("handover code email failed")
     return {
         "handover_code": order.handover_code,
         "order_id": order.id,

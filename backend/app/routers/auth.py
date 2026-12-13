@@ -3,7 +3,7 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -52,7 +52,84 @@ OTP_MAX_ATTEMPTS = 5
 OTP_SEND_LIMIT_PER_HOUR = 5
 
 
-def _issue_tokens(db: Session, user: User) -> TokenResponse:
+def _device_from_request(request: Request | None) -> tuple[str | None, str | None]:
+    """Empreinte d'appareil : header X-Device-Id du client, sinon hash de
+    l'User-Agent — permet de reconnaître un appareil déjà connecté."""
+    if request is None:
+        return None, None
+    ua = (request.headers.get("user-agent") or "").strip()
+    device_id = (request.headers.get("x-device-id") or "").strip()[:64]
+    if not device_id:
+        device_id = hashlib.sha256(ua.encode()[:500]).hexdigest()[:24] if ua else None
+    if not ua:
+        return device_id or None, None
+    low = ua.lower()
+    if "iphone" in low or "ios" in low:
+        label = "iPhone (iOS)"
+    elif "android" in low:
+        label = "Appareil Android"
+    elif "windows" in low:
+        label = "PC Windows"
+    elif "mac" in low or "darwin" in low:
+        label = "Mac"
+    else:
+        label = "Navigateur / autre appareil"
+    return device_id or None, label
+
+
+def _known_device(db: Session, user_id: int, device_id: str | None) -> bool:
+    """True si cet appareil a déjà une session (active ou révoquée) — sinon,
+    la connexion vient d'un NOUVEL appareil → alerte sécurité."""
+    if not device_id:
+        return False
+    return bool(
+        db.scalar(
+            select(RefreshToken.id).where(
+                RefreshToken.user_id == user_id,
+                RefreshToken.device_id == device_id,
+            ).limit(1)
+        )
+    )
+
+
+def _alert_new_device(db: Session, user: User, device_label: str | None, request: Request | None) -> None:
+    """Nouvel appareil connecté → email + notification in-app (visible sur les
+    AUTRES appareils déjà connectés — le propriétaire est prévenu même si un
+    téléphone est volé)."""
+    label = device_label or "appareil inconnu"
+    ip = request.client.host if request and request.client else None
+    try:
+        from app.services.notifications import push_notification
+
+        push_notification(
+            db,
+            user_id=user.id,
+            type="security_new_device",
+            title="Nouvelle connexion détectée",
+            body=(
+                f"Votre compte vient d'être connecté sur un nouvel appareil : {label}. "
+                "Si ce n'était pas vous, révoquez immédiatement vos sessions dans "
+                "Paramètres → Sécurité → Appareils connectés."
+            ),
+            commit=False,
+        )
+    except Exception:
+        logger.exception("new device in-app notification failed")
+    try:
+        from app.services.transactional import send_new_login_alert
+
+        send_new_login_alert(user, device_label=label, ip_address=ip)
+    except Exception:
+        logger.exception("new device email failed")
+
+
+def _issue_tokens(
+    db: Session,
+    user: User,
+    *,
+    device_id: str | None = None,
+    device_label: str | None = None,
+) -> TokenResponse:
     """Access JWT court + refresh token opaque longue durée (90 j).
 
     Comportement des apps marketplace sérieuses : l'utilisateur reste
@@ -64,6 +141,9 @@ def _issue_tokens(db: Session, user: User) -> TokenResponse:
             user_id=user.id,
             token_hash=hashed,
             expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_days),
+            device_id=device_id,
+            device_label=device_label,
+            last_used_at=datetime.now(timezone.utc),
         )
     )
     db.commit()
@@ -86,9 +166,13 @@ def refresh_session(payload: RefreshRequest, db: Session = Depends(get_db)) -> T
     if not user or user.is_banned:
         raise HTTPException(status_code=403, detail="Compte suspendu.")
 
-    # Rotation : l'ancien refresh est invalidé, le nouveau est émis
+    # Rotation : l'ancien refresh est invalidé, le nouveau est émis —
+    # l'appareil est reporté pour garder le suivi sur toute la session
     rt.revoked_at = now
-    resp = _issue_tokens(db, user)
+    rt.last_used_at = now
+    resp = _issue_tokens(
+        db, user, device_id=rt.device_id, device_label=rt.device_label
+    )
     db.flush()
     rt.replaced_by_id = db.scalar(
         select(RefreshToken.id).where(RefreshToken.token_hash == hash_refresh_token(resp.refresh_token))
@@ -387,7 +471,11 @@ def register_account(payload: RegisterRequest, db: Session = Depends(get_db)) ->
 
 
 @router.post("/login", response_model=TokenResponse)
-def login_with_password(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def login_with_password(
+    payload: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
     """Connexion par e-mail et mot de passe."""
     email = _normalize_email(payload.email)
     user = db.scalar(select(User).where(User.email == email))
@@ -409,7 +497,10 @@ def login_with_password(payload: LoginRequest, db: Session = Depends(get_db)) ->
     if not verify_admin_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="E-mail ou mot de passe incorrect.")
 
-    return _issue_tokens(db, user)
+    device_id, device_label = _device_from_request(request)
+    if not _known_device(db, user.id, device_id):
+        _alert_new_device(db, user, device_label, request)
+    return _issue_tokens(db, user, device_id=device_id, device_label=device_label)
 
 
 @router.post("/password/forgot", response_model=OtpSendResponse)
@@ -458,6 +549,13 @@ def password_reset(payload: PasswordResetRequest, db: Session = Depends(get_db))
     user.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(user)
+
+    try:
+        from app.services.transactional import send_password_changed
+
+        send_password_changed(user)
+    except Exception:
+        logger.exception("password changed email failed")
 
     role = user.role.value if isinstance(user.role, UserRole) else str(user.role)
     return _issue_tokens(db, user)
@@ -536,7 +634,11 @@ def send_otp(payload: OtpSendRequest, db: Session = Depends(get_db)) -> OtpSendR
 
 
 @router.post("/otp/verify", response_model=TokenResponse)
-def verify_otp(payload: OtpVerifyRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def verify_otp(
+    payload: OtpVerifyRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
     if not _phone_otp_enabled():
         _reject_phone_otp()
     phone = _normalize_phone(payload.phone_e164)
@@ -578,7 +680,10 @@ def verify_otp(payload: OtpVerifyRequest, db: Session = Depends(get_db)) -> Toke
     user.updated_at = datetime.utcnow()
     db.commit()
 
-    return _issue_tokens(db, user)
+    device_id, device_label = _device_from_request(request)
+    if not _known_device(db, user.id, device_id):
+        _alert_new_device(db, user, device_label, request)
+    return _issue_tokens(db, user, device_id=device_id, device_label=device_label)
 
 
 @router.post("/email/otp/send", response_model=OtpSendResponse)
@@ -1126,4 +1231,91 @@ def me(
     from app.services.user_public import user_to_public
 
     return MeResponse(user=user_to_public(current_user, db))
+
+
+# ---------------------------------------------------------------------------
+# Appareils connectés — vue façon Google "Vos appareils" : liste + révocation.
+# Si un téléphone est volé → revoke-others coupe toutes les autres sessions.
+# ---------------------------------------------------------------------------
+
+
+@router.get("/sessions")
+def list_sessions(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Liste les sessions actives (appareils connectés) du compte.
+
+    Le header X-Refresh-Token (optionnel) permet de marquer la session
+    courante — le client affiche « cet appareil ».
+    """
+    now = datetime.now(timezone.utc)
+    tokens = db.scalars(
+        select(RefreshToken)
+        .where(
+            RefreshToken.user_id == current_user.id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > now,
+        )
+        .order_by(RefreshToken.last_used_at.desc().nullslast(),
+                  RefreshToken.created_at.desc())
+    ).all()
+    current_hash = None
+    rt_header = (request.headers.get("x-refresh-token") or "").strip()
+    if rt_header:
+        current_hash = hash_refresh_token(rt_header)
+    return {
+        "sessions": [
+            {
+                "id": t.id,
+                "device_label": t.device_label or "Appareil inconnu",
+                "created_at": t.created_at.isoformat() if t.created_at else None,
+                "last_used_at": t.last_used_at.isoformat() if t.last_used_at else None,
+                "is_current": current_hash is not None and t.token_hash == current_hash,
+            }
+            for t in tokens
+        ]
+    }
+
+
+@router.post("/sessions/revoke-others")
+def revoke_other_sessions(
+    payload: RefreshRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Révoque TOUTES les sessions sauf celle du refresh token fourni —
+    l'action clé quand un téléphone est volé : le voleur perd l'accès dès
+    l'expiration de son access token (≤ 2 h), sans aucune action de sa part.
+    """
+    keep = hash_refresh_token(payload.refresh_token.strip())
+    now = datetime.now(timezone.utc)
+    result = db.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == current_user.id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.token_hash != keep,
+        )
+        .values(revoked_at=now)
+    )
+    db.commit()
+    return {"ok": True, "revoked": int(result.rowcount or 0)}
+
+
+@router.delete("/sessions/{session_id}")
+def revoke_session(
+    session_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Révoque une session précise (un appareil) par son identifiant."""
+    rt = db.get(RefreshToken, session_id)
+    if not rt or rt.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+    if rt.revoked_at is None:
+        rt.revoked_at = datetime.now(timezone.utc)
+        db.commit()
+    return {"ok": True}
 

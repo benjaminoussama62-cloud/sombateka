@@ -10,6 +10,12 @@ from sqlalchemy.orm import Session
 from app.constants import TEAM_DISPLAY_NAME, TEAM_SOMBA_TEKA_PHONE
 from app.models import Message, User, UserRole
 from app.services.notifications import push_notification
+from app.services.transactional import (
+    send_account_banned,
+    send_account_unbanned,
+    send_kyc_approved,
+    send_kyc_rejected,
+)
 
 TEAM_MESSAGE_KIND = "team"
 _SIGNATURE = f"\n\n— {TEAM_DISPLAY_NAME}\nAssistance · Modération · Comptes professionnels"
@@ -93,16 +99,16 @@ def notify_user(
         listing_id=listing_id,
         commit=False,
     )
+    # Types avec template dédié premium — pas de doublon générique
+    _DEDICATED = {"kyc_approved", "kyc_rejected", "account_banned", "account_unbanned"}
+    if notif_type in _DEDICATED:
+        return
     if recipient.email and getattr(recipient, "email_verified", False):
         from app.services.email import send_user_notification_email
 
         # Expéditeur par canal : KYC/vendeur → vendeurs@, modération → moderation@
         email_type = {
-            "kyc_approved": "pro",
-            "kyc_rejected": "pro",
             "official_revoked": "pro",
-            "account_banned": "moderation",
-            "account_unbanned": "moderation",
             "team_warning": "moderation",
             "listing_hidden": "moderation",
         }.get(notif_type, "support")
@@ -136,6 +142,17 @@ def notify_kyc_approved(db: Session, *, user_id: int, business_name: str) -> Non
         f"Bienvenue parmi les vendeurs officiels SombaTeka !"
     )
     notify_user(db, user_id=user_id, notif_type="kyc_approved", title=title, body=body, message=message)
+    _send_dedicated(db, user_id, lambda u: send_kyc_approved(u, business_name=business_name))
+
+
+def _send_dedicated(db: Session, user_id: int, fn) -> None:
+    """Envoie le template email dédié — jamais d'exception vers l'appelant."""
+    try:
+        u = db.get(User, user_id)
+        if u:
+            fn(u)
+    except Exception:
+        logger.exception("dedicated outreach email failed (user %s)", user_id)
 
 
 def notify_kyc_rejected(db: Session, *, user_id: int, business_name: str, note: str | None) -> None:
@@ -163,6 +180,10 @@ def notify_kyc_rejected(db: Session, *, user_id: int, business_name: str, note: 
         f"Nous restons disponibles pour vous accompagner."
     )
     notify_user(db, user_id=user_id, notif_type="kyc_rejected", title=title, body=body, message=message)
+    _send_dedicated(
+        db, user_id,
+        lambda u: send_kyc_rejected(u, business_name=business_name, reason=note),
+    )
 
 
 def notify_account_banned(db: Session, *, user_id: int, reason: str | None) -> None:
@@ -191,6 +212,7 @@ def notify_account_banned(db: Session, *, user_id: int, reason: str | None) -> N
         f"Merci de votre compréhension."
     )
     notify_user(db, user_id=user_id, notif_type="account_banned", title=title, body=body, message=message)
+    _send_dedicated(db, user_id, lambda u: send_account_banned(u, reason=reason))
 
 
 def notify_account_unbanned(db: Session, *, user_id: int) -> None:
@@ -216,6 +238,7 @@ def notify_account_unbanned(db: Session, *, user_id: int) -> None:
         f"Ce fil reste ouvert pour toute question."
     )
     notify_user(db, user_id=user_id, notif_type="account_unbanned", title=title, body=body, message=message)
+    _send_dedicated(db, user_id, send_account_unbanned)
 
 
 def notify_official_revoked(db: Session, *, user_id: int) -> None:

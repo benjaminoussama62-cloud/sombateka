@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 
 from app.celery_app import celery_app
 from app.db import SessionLocal
-from app.models import CartItem, Listing, ListingStatus, Message, User
+from app.models import CartItem, Listing, ListingStatus, Message, Order, OrderStatus, User
 from app.services.redis_client import get_redis
 
 logger = logging.getLogger(__name__)
@@ -21,6 +21,8 @@ _MSG_REMIND_TTL = 20 * 3600        # 1 rappel message / 20 h
 _CART_MIN_AGE = timedelta(hours=24)
 _CART_REMIND_TTL = 3 * 24 * 3600   # 1 rappel panier / 3 jours
 _DIGEST_TTL = 7 * 24 * 3600        # 1 digest / semaine
+_PENDING_MIN_AGE = timedelta(hours=12)
+_PENDING_REMIND_TTL = 3 * 24 * 3600  # 1 rappel paiement / 3 jours par commande
 
 
 def _dedup(key: str, ttl: int) -> bool:
@@ -150,5 +152,36 @@ def send_weekly_digest() -> dict:
             if send_weekly_digest(user, new_count=new_count, sample_titles=list(samples)):
                 sent += 1
         return {"sent": sent, "new": new_count}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.tasks.reminders.send_pending_payment_reminders")
+def send_pending_payment_reminders() -> dict:
+    """Email aux acheteurs dont la commande attend le paiement depuis > 12 h."""
+    from app.services.transactional import send_payment_pending_reminder
+
+    cutoff = datetime.now(timezone.utc) - _PENDING_MIN_AGE
+    db = SessionLocal()
+    sent = 0
+    try:
+        orders = db.scalars(
+            select(Order).where(
+                Order.status == OrderStatus.en_attente,
+                Order.created_at <= cutoff,
+            )
+        ).all()
+        for order in orders:
+            if not _dedup(f"mail:payrem:{order.id}", _PENDING_REMIND_TTL):
+                continue
+            listing = db.get(Listing, order.listing_id)
+            buyer = db.get(User, order.buyer_id)
+            if not listing or not buyer or buyer.is_banned:
+                continue
+            if listing.status != ListingStatus.active:
+                continue
+            if send_payment_pending_reminder(order, listing, buyer):
+                sent += 1
+        return {"sent": sent}
     finally:
         db.close()

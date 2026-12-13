@@ -1,10 +1,28 @@
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../config/api_config.dart';
 import 'token_storage.dart';
 
 typedef SessionExpiredHandler = Future<void> Function();
+
+/// Identifiant stable de l'appareil — envoyé au backend pour les alertes
+/// "nouvelle connexion" et la gestion des sessions (vol de téléphone).
+String? _deviceIdCache;
+
+Future<String> _ensureDeviceId() async {
+  final cached = _deviceIdCache;
+  if (cached != null) return cached;
+  final prefs = await SharedPreferences.getInstance();
+  var id = prefs.getString('sombateka_device_id');
+  if (id == null || id.isEmpty) {
+    id = const Uuid().v4();
+    await prefs.setString('sombateka_device_id', id);
+  }
+  _deviceIdCache = id;
+  return id;
+}
 
 class ApiClient {
   ApiClient(this._tokens) {
@@ -23,6 +41,7 @@ class ApiClient {
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          options.headers['X-Device-Id'] = await _ensureDeviceId();
           handler.next(options);
         },
         onError: (error, handler) async {

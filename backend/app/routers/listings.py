@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import uuid
 from datetime import datetime, timezone
@@ -24,6 +25,8 @@ from app.services.storage import UPLOAD_DIR, public_url, save_image
 from app.services.user_public import user_to_public
 from app.services.search_notify import notify_listing_deleted, notify_listing_updated
 from app.services.google_merchant import sync_listing_async
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/listings", tags=["listings"])
 
@@ -211,6 +214,12 @@ def create_listing(
         db.refresh(listing)
         notify_listing_updated(listing.id, listing.title)
         sync_listing_async(listing.id)
+        try:
+            from app.services.transactional import send_listing_published
+
+            send_listing_published(current_user, listing)
+        except Exception:
+            logger.exception("listing published email failed")
         resp = {"id": listing.id}
         save_idempotency_response(
             db=db,
@@ -886,6 +895,7 @@ def update_listing(
         assert_content_allowed(title=listing.title, description=description)
         listing.description = description
 
+    old_price = listing.price_cdf
     if payload.price_cdf is not None:
         listing.price_cdf = payload.price_cdf
 
@@ -948,6 +958,26 @@ def update_listing(
     elif listing.status in (ListingStatus.hidden, ListingStatus.sold, ListingStatus.deleted):
         notify_listing_deleted(listing.id, listing.title)
         sync_listing_async(listing.id, deleted=True)
+    # Baisse de prix → alerte aux utilisateurs qui l'ont en favoris
+    if (
+        old_price is not None
+        and listing.price_cdf is not None
+        and listing.price_cdf < old_price
+        and listing.status == ListingStatus.active
+    ):
+        try:
+            from app.models import Favorite
+            from app.services.transactional import send_price_drop
+
+            favorers = db.scalars(
+                select(Favorite.user_id).where(Favorite.listing_id == listing.id)
+            ).all()
+            for uid in favorers:
+                u = db.get(User, uid)
+                if u and u.id != listing.seller_id:
+                    send_price_drop(u, listing, old_price=old_price, new_price=listing.price_cdf)
+        except Exception:
+            logger.exception("price drop emails failed")
     return {
         "ok": True,
         "id": listing.id,

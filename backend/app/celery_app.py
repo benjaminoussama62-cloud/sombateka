@@ -54,5 +54,9 @@ celery_app.conf.update(
             "task": "app.tasks.reminders.send_weekly_digest",
             "schedule": crontab(minute=0, hour=8, day_of_week="mon"),
         },
+        "pending-payment-reminders": {
+            "task": "app.tasks.reminders.send_pending_payment_reminders",
+            "schedule": crontab(minute=25, hour="*/4"),
+        },
     },
 )

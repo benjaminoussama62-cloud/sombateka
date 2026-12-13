@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -81,6 +82,8 @@ from app.services.team_outreach import (
     notify_official_revoked,
     notify_warning,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -1327,12 +1330,22 @@ def admin_release_seller(
     listing = db.get(Listing, order.listing_id)
     if not listing:
         raise HTTPException(status_code=404, detail="Annonce introuvable")
+    had_dispute = bool(order.dispute and order.dispute.status == DisputeStatus.open)
     release_to_seller(db, order=order, listing=listing)
-    if order.dispute and order.dispute.status == DisputeStatus.open:
+    if had_dispute:
         order.dispute.status = DisputeStatus.resolved_payout
         order.dispute.resolved_at = datetime.now(timezone.utc)
         if body.note:
             order.dispute.admin_note = body.note[:500]
+        try:
+            from app.services.transactional import send_dispute_resolved
+
+            for uid in {order.buyer_id, listing.seller_id}:
+                u = db.get(User, uid)
+                if u:
+                    send_dispute_resolved(u, order, listing, outcome="payout")
+        except Exception:
+            logger.exception("dispute resolved emails failed")
     log_admin_action(
         db,
         actor=staff,
@@ -1359,7 +1372,18 @@ def admin_refund_buyer(
     listing = db.get(Listing, order.listing_id)
     if not listing:
         raise HTTPException(status_code=404, detail="Annonce introuvable")
+    had_dispute = bool(order.dispute and order.dispute.status == DisputeStatus.open)
     refund_buyer(db, order=order, listing=listing, note=body.note)
+    if had_dispute:
+        try:
+            from app.services.transactional import send_dispute_resolved
+
+            for uid in {order.buyer_id, listing.seller_id}:
+                u = db.get(User, uid)
+                if u:
+                    send_dispute_resolved(u, order, listing, outcome="refund")
+        except Exception:
+            logger.exception("dispute resolved emails failed")
     log_admin_action(
         db,
         actor=staff,

@@ -129,4 +129,14 @@ async def receive_inbound(request: Request, db: Session = Depends(get_db)) -> di
     )
     db.commit()
     logger.info("mail inbound: thread=%s from=%s to=%s", thread.id, from_addr, to_addr)
+    # Accusé de réception — uniquement sur nouveau fil (created_at == updated_at)
+    if thread.created_at == thread.updated_at:
+        try:
+            from app.services.transactional import send_support_received
+
+            send_support_received(
+                from_addr, thread_id=thread.id, subject_clean=thread.subject
+            )
+        except Exception:
+            logger.exception("support ack email failed (thread %s)", thread.id)
     return {"success": True, "threadId": thread.id}
