@@ -280,6 +280,39 @@ class AuthRepository {
     }
   }
 
+  /// Sessions actives (appareils connectés) — style Google.
+  /// Le refresh token courant est envoyé pour marquer « cet appareil ».
+  Future<List<Map<String, dynamic>>> listSessions() async {
+    final rt = await _tokens.getRefreshToken();
+    final r = await _api.get<Map<String, dynamic>>(
+      '/auth/sessions',
+      headers: rt == null ? null : {'X-Refresh-Token': rt},
+    );
+    final list = (r.data?['sessions'] as List?) ?? const [];
+    return list
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  /// Révoque une session précise par id.
+  Future<void> revokeSession(int sessionId) async {
+    await _api.delete<void>('/auth/sessions/$sessionId');
+  }
+
+  /// Révoque TOUTES les sessions sauf celle de cet appareil —
+  /// le cas du téléphone volé. Retourne le nombre de sessions coupées.
+  Future<int> revokeOtherSessions() async {
+    final rt = await _tokens.getRefreshToken();
+    if (rt == null || rt.isEmpty) {
+      throw Exception('Session introuvable — reconnectez-vous.');
+    }
+    final r = await _api.post<Map<String, dynamic>>(
+      '/auth/sessions/revoke-others',
+      data: {'refresh_token': rt},
+    );
+    return (r.data?['revoked'] as num?)?.toInt() ?? 0;
+  }
+
   Future<bool> hasSession() => _tokens.isLoggedIn();
 
   Future<void> logout() async {

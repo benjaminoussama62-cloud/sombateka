@@ -135,6 +135,7 @@ class AppRoutes {
   static const String officialCatalogPublish = '/official-catalog-publish';
   static const String businessHub = '/business-hub';
   static const String settings = '/settings';
+  static const String devices = '/devices';
   static const String payment = '/payment';
   static const String publicProfile = '/public-profile';
   static const String chat = '/chat';

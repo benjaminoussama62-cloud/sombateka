@@ -173,7 +173,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             
             const SizedBox(height: 24),
-            
+
+            // Sécurité section
+            _buildSection(
+              "Sécurité",
+              [
+                _buildMenuItem(
+                  "Appareils connectés",
+                  Icons.devices_rounded,
+                  PremiumTheme.emerald,
+                  () => Navigator.pushNamed(context, AppRoutes.devices),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
+
             // Notifications section
             _buildSection(
               "Notifications",

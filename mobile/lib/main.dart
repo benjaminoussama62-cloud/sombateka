@@ -32,6 +32,7 @@ import 'screens/similar_products_screen.dart';
 import 'screens/official_catalog_publish_screen.dart';
 import 'screens/business_hub_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/devices_screen.dart';
 import 'screens/payment_screen.dart';
 import 'screens/public_profile_screen.dart';
 import 'core/offline/offline_cache.dart';
@@ -199,6 +200,8 @@ class SombaTekaApp extends StatelessWidget {
             return _buildRoute(const ProfileScreen(), settings);
           case AppRoutes.settings:
             return _buildRoute(const SettingsScreen(), settings);
+          case AppRoutes.devices:
+            return _buildRoute(const DevicesScreen(), settings);
           case AppRoutes.detail:
             final args = settings.arguments as Map<String, dynamic>? ?? {};
             return _buildRoute(DetailScreen(listing: args), settings);

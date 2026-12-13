@@ -122,8 +122,12 @@ class ApiClient {
 
   String newIdempotencyKey() => _uuid.v4();
 
-  Future<Response<T>> get<T>(String path, {Map<String, dynamic>? query}) =>
-      _dio.get<T>(path, queryParameters: query);
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, dynamic>? headers,
+  }) =>
+      _dio.get<T>(path, queryParameters: query, options: Options(headers: headers));
 
   Future<Response<T>> post<T>(
     String path, {
